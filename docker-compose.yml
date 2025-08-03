@@ -1,0 +1,50 @@
+version: "3.9"
+
+services:
+  # 🛢️ Base de datos PostgreSQL
+  db:
+    image: postgres:15
+    container_name: mailer_db
+    restart: always
+    environment:
+      POSTGRES_DB: mailing
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db-init:/docker-entrypoint-initdb.d
+    ports:
+      - "8050:5432"
+
+  # 📊 Adminer (gestor visual para PostgreSQL)
+  adminer:
+    image: adminer
+    container_name: mailer_adminer
+    restart: always
+    ports:
+      - "8051:8080"
+
+  # 🚀 API backend (FastAPI)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mailer_api
+    restart: always
+    depends_on:
+      - db
+    ports:
+      - "8052:8000"
+    volumes:
+      - ./backend/app:/app/app  # Asegúrate que /backend/app exista
+    environment:
+      - DATABASE_URL=postgresql://admin:secret@db:5432/mailing
+
+  # 🌐 Frontend web (opcional)
+  frontend:
+    build: ./frontend
+    container_name: mailer_web
+    ports:
+      - "8081:80"
+volumes:
+  postgres_data:
